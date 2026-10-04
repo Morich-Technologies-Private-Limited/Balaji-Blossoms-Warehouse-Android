@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Warehouse",
+    "slug": "warehouse-app",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/images/warehouse-icon.png",
+    "scheme": "warehouseapp",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.balajiblossoms.warehouse"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/warehouse-adaptive-foreground.png",
+        "monochromeImage": "./assets/images/warehouse-adaptive-monochrome.png",
+        "backgroundColor": "#FFFFFF"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.balajiblossoms.warehouse"
+    },
+    "web": {
+      "output": "static",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/logo.png",
+          "imageWidth": 176,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "ios": {
+            "image": "./assets/images/logo.png",
+            "imageWidth": 220,
+            "resizeMode": "contain",
+            "backgroundColor": "#ffffff"
+          }
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
