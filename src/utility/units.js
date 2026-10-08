@@ -8,14 +8,44 @@ export const UNIT_LABEL = {
   NOS: "NOS",
   BUNDLE: "BUNDLE",
   PACKET: "PACKET",
+  BAG: "BAG",
 };
 
 const WEIGHT_UNITS = ["KILOGRAM", "GRAM"];
 const VOLUME_UNITS = ["LITER", "MILLILITER"];
 
-// Count units are never converted to another unit
-export const COUNT_UNITS = ["NOS", "BUNDLE", "PACKET"];
+// Count units have nothing to do with KG / G / L / ML and are never converted to another unit
+export const COUNT_UNITS = ["NOS", "BUNDLE", "PACKET", "BAG"];
 export const isCountUnit = (unit) => COUNT_UNITS.includes(unit);
+
+/*
+ * Count unit stock is kept in PACKETS (not pieces). Packing size = pieces in one packet (25 PACKET = 25 pens).
+ *   - packets entered directly: 2.5 packets                  -> 2.5 PACKET
+ *   - loose pieces: 20 pens of a 25 packet -> 20 / 25        -> 0.8 PACKET (0.2 left)
+ * KG / L stock is the opposite: bags x packing size.
+ */
+export const PIECES_LABEL = "PCS";
+
+// loose pieces only exist when one packet holds more than one piece
+export const hasLoosePieces = (packingUnit, packingSize) =>
+  isCountUnit(packingUnit) && Number(packingSize) > 1;
+
+// loose pieces of a count unit -> stock quantity (in packets)
+export const piecesToStock = (pieces, packingSize) =>
+  (Number(pieces) || 0) / (Number(packingSize) || 1);
+
+// stock quantity -> bags / bottles / packets
+export const stockToPacks = (quantity, packingUnit, packingSize) =>
+  isCountUnit(packingUnit) || !Number(packingSize)
+    ? Number(quantity) || 0
+    : (Number(quantity) || 0) / Number(packingSize);
+
+// What one packing is called: bags (solid), bottles (liquid), or the count unit itself
+const PACK_NAMES = { NOS: "Nos", BUNDLE: "Bundles", PACKET: "Packets", BAG: "Bags" };
+export const packLabel = (packingUnit) => {
+  if (isCountUnit(packingUnit)) return PACK_NAMES[packingUnit];
+  return VOLUME_UNITS.includes(packingUnit) ? "Bottles" : "Bags";
+};
 
 // Units a quantity can be entered in for a packing
 export const unitsFor = (currentUnit) => {
