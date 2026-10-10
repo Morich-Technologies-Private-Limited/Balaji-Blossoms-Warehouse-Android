@@ -8,14 +8,14 @@ export const UNIT_LABEL = {
   NOS: "NOS",
   BUNDLE: "BUNDLE",
   PACKET: "PACKET",
-  BAG: "BAG",
+  BOX: "BOX",
 };
 
 const WEIGHT_UNITS = ["KILOGRAM", "GRAM"];
 const VOLUME_UNITS = ["LITER", "MILLILITER"];
 
 // Count units have nothing to do with KG / G / L / ML and are never converted to another unit
-export const COUNT_UNITS = ["NOS", "BUNDLE", "PACKET", "BAG"];
+export const COUNT_UNITS = ["NOS", "BUNDLE", "PACKET", "BOX"];
 export const isCountUnit = (unit) => COUNT_UNITS.includes(unit);
 
 /*
@@ -41,7 +41,7 @@ export const stockToPacks = (quantity, packingUnit, packingSize) =>
     : (Number(quantity) || 0) / Number(packingSize);
 
 // What one packing is called: bags (solid), bottles (liquid), or the count unit itself
-const PACK_NAMES = { NOS: "Nos", BUNDLE: "Bundles", PACKET: "Packets", BAG: "Bags" };
+const PACK_NAMES = { NOS: "Nos", BUNDLE: "Bundles", PACKET: "Packets", BOX: "Boxes" };
 export const packLabel = (packingUnit) => {
   if (isCountUnit(packingUnit)) return PACK_NAMES[packingUnit];
   return VOLUME_UNITS.includes(packingUnit) ? "Bottles" : "Bags";
