@@ -8,6 +8,15 @@ import {
   SELF_SUPERVISOR_TRANSFER_HISTORY_URL,
   SELF_SUPERVISOR_TRANSFER_URL,
   SELF_SUPERVISOR_USAGE_URL,
+  SELF_SUPERVISOR_REGENERATE_URL,
+  SELF_SUPERVISOR_DAMAGE_URL,
+  SELF_SUPERVISOR_DAMAGE_RETURN_URL,
+  SELF_SUPERVISOR_DAMAGE_RETURNS_URL,
+  SELF_SUPERVISOR_OTHER_INVENTORY_URL,
+  SELF_SUPERVISOR_FETCH_URL,
+  SELF_SUPERVISOR_PRODUCTS_URL,
+  SELF_SUPERVISOR_CLAIM_URL,
+  SELF_SUPERVISOR_MOVEMENTS_URL,
 } from "../constants/apiConstants";
 import { request } from "./apiClient";
 
@@ -47,7 +56,41 @@ export const fetchSupervisors = (storeId) =>
     params: storeId ? { storeId } : undefined,
   });
 
-// transferDto: { receiverSupervisorId, driverName, contactNo, vehicleNo,
-//                transferList: [{ supervisorInventoryId, quantity, transferMetadata }] }
+// transferDto: { receiverSupervisorId, remark,
+//                transferList: [{ supervisorInventoryId, source, quantity, stockQuantity, usedQuantity, transferMetadata }] }
+// source: STOCK | USED | PARTIAL (stockQuantity + usedQuantity). Always lands in the receiver's stock.
 export const transferToSupervisor = (transferDto) =>
   request(SELF_SUPERVISOR_TRANSFER_URL, { method: "POST", body: transferDto });
+
+// actionDto: { remark, itemList: [{ supervisorInventoryId, source, quantity, stockQuantity, usedQuantity, transferMetadata }] }
+// used -> stock (reusable categories only)
+export const regenerateStock = (actionDto) =>
+  request(SELF_SUPERVISOR_REGENERATE_URL, { method: "POST", body: actionDto });
+
+// stock / used / partial -> damaged
+export const markDamaged = (actionDto) =>
+  request(SELF_SUPERVISOR_DAMAGE_URL, { method: "POST", body: actionDto });
+
+// ask the store to take back damaged items; the store manager accepts / rejects
+export const requestDamageReturn = (actionDto) =>
+  request(SELF_SUPERVISOR_DAMAGE_RETURN_URL, { method: "POST", body: actionDto });
+
+export const fetchMyDamageReturns = () => request(SELF_SUPERVISOR_DAMAGE_RETURNS_URL);
+
+// Stock of another supervisor, to pick what to fetch
+export const fetchOtherSupervisorInventory = (supervisorId) =>
+  request(SELF_SUPERVISOR_OTHER_INVENTORY_URL, { params: { supervisorId } });
+
+// fetchDto: { sourceSupervisorId, remark, transferList: [...same as transfer, the source supervisor's rows] }
+export const fetchFromSupervisor = (fetchDto) =>
+  request(SELF_SUPERVISOR_FETCH_URL, { method: "POST", body: fetchDto });
+
+// product master with packings, for claim
+export const fetchClaimProducts = () => request(SELF_SUPERVISOR_PRODUCTS_URL);
+
+// claimDto: { remark, claimList: [{ packingId, quantity, transferMetadata }] }
+export const claimStock = (claimDto) =>
+  request(SELF_SUPERVISOR_CLAIM_URL, { method: "POST", body: claimDto });
+
+// every change of own stock, with stock / used / damaged balances after it
+export const fetchMyMovements = () => request(SELF_SUPERVISOR_MOVEMENTS_URL);

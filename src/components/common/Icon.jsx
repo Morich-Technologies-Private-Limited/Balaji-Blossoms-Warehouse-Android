@@ -22,6 +22,10 @@ const ICONS = {
   chevronDown: { ios: "chevron.down", android: "expand_more" },
   chevronUp: { ios: "chevron.up", android: "expand_less" },
   check: { ios: "checkmark", android: "check" },
+  regenerate: { ios: "arrow.triangle.2.circlepath", android: "autorenew" },
+  damage: { ios: "exclamationmark.triangle", android: "warning" },
+  download: { ios: "tray.and.arrow.down", android: "download" },
+  add: { ios: "plus.circle", android: "add_circle" },
 };
 
 export default function Icon({ name, size = 20, color }) {

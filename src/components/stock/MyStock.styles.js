@@ -37,8 +37,9 @@ export function makeStyles({ isTablet, isDesktop }) {
     },
     actionsTable: {
       flexDirection: "row",
+      flexWrap: "wrap",
       justifyContent: "center",
-      gap: 8,
+      gap: 6,
     },
     useBtn: {
       ...btnBase,
@@ -57,8 +58,36 @@ export function makeStyles({ isTablet, isDesktop }) {
       borderColor: COLORS.navy,
       backgroundColor: COLORS.surface,
     },
+    damageBtn: {
+      ...btnBase,
+      borderWidth: 1,
+      borderColor: COLORS.orange,
+      backgroundColor: COLORS.surface,
+    },
+    damageText: {
+      flexShrink: 1,
+      fontSize: isLarge ? 15 : 14,
+      fontWeight: "700",
+      color: COLORS.orange,
+    },
     btnPressed: {
       opacity: 0.8,
+    },
+    btnDisabled: {
+      opacity: 0.4,
+    },
+    used: {
+      color: COLORS.orange,
+      fontWeight: "700",
+    },
+    importRow: {
+      flexDirection: "row",
+      gap: 10,
+    },
+    importBtn: {
+      flexBasis: "auto",
+      flexGrow: 1,
+      height: 42,
     },
     useText: {
       flexShrink: 1,
@@ -80,11 +109,11 @@ export function makeStyles({ isTablet, isDesktop }) {
     },
 
     /* ---------- table column widths ---------- */
-    colCode: { flex: 1 },
-    colName: { flex: 2.4, textAlign: "left" },
-    colPacking: { flex: 1.2 },
-    colAvailable: { flex: 1.3 },
-    colAction: { flex: 3.2 },
+    colCode: { flex: 0.8 },
+    colName: { flex: 2.2, textAlign: "left" },
+    colPacking: { flex: 1 },
+    colQty: { flex: 1 },
+    colAction: { flex: 4.6 },
   });
 
   styles.btnIconSize = 16;

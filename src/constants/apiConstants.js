@@ -13,3 +13,14 @@ export const SELF_SUPERVISOR_TRANSFER_URL = `${API_BASE_URL}/supervisor/transfer
 export const SELF_SUPERVISOR_STORES_URL = `${API_BASE_URL}/supervisor/stores`;
 export const SELF_SUPERVISOR_SUPERVISORS_URL = `${API_BASE_URL}/supervisor/supervisors`;
 export const SELF_SUPERVISOR_MANAGERS_URL = `${API_BASE_URL}/supervisor/managers`;
+
+// Stock columns (stock / used / damaged), import (fetch / claim) and the full stock history
+export const SELF_SUPERVISOR_REGENERATE_URL = `${API_BASE_URL}/supervisor/regenerate`;
+export const SELF_SUPERVISOR_DAMAGE_URL = `${API_BASE_URL}/supervisor/damage`;
+export const SELF_SUPERVISOR_DAMAGE_RETURN_URL = `${API_BASE_URL}/supervisor/damage-return`;
+export const SELF_SUPERVISOR_DAMAGE_RETURNS_URL = `${API_BASE_URL}/supervisor/damage-returns`;
+export const SELF_SUPERVISOR_OTHER_INVENTORY_URL = `${API_BASE_URL}/supervisor/supervisor-inventory`;
+export const SELF_SUPERVISOR_FETCH_URL = `${API_BASE_URL}/supervisor/fetch-from-supervisor`;
+export const SELF_SUPERVISOR_PRODUCTS_URL = `${API_BASE_URL}/supervisor/products`;
+export const SELF_SUPERVISOR_CLAIM_URL = `${API_BASE_URL}/supervisor/claim`;
+export const SELF_SUPERVISOR_MOVEMENTS_URL = `${API_BASE_URL}/supervisor/movements`;

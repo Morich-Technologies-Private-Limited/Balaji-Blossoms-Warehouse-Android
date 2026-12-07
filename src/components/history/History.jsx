@@ -7,149 +7,63 @@ import {
   View,
 } from "react-native";
 
-import {
-  fetchMyInventory,
-  fetchMyTransferHistory,
-  fetchMyUsage,
-} from "../../api/supervisorApi";
+import { fetchMyMovements } from "../../api/supervisorApi";
 import { COLORS, getBreakpoints } from "../../constants/colors";
 import { formatDate } from "../../utility/dates";
 import { notify } from "../../utility/feedback";
 import { isGridSpacer, padGrid } from "../../utility/grid";
-import { getCurrentUser } from "../../utility/secureStorage";
-import { formatQuantity, round3, UNIT_LABEL } from "../../utility/units";
+import { MOVEMENT_LABEL, MOVEMENT_TONE, qty } from "../../utility/stockRules";
+import { formatQuantity, UNIT_LABEL } from "../../utility/units";
 import EmptyState from "../common/EmptyState";
 import SearchBar from "../common/SearchBar";
 import { makeStyles } from "./History.styles";
 
-// Every kind of entry on the supervisor's account. `incoming` = stock added to the supervisor.
-const KINDS = {
-  received: { label: "Received from Store", incoming: true },
-  receivedSupervisor: { label: "Received from Supervisor", incoming: true },
-  used: { label: "Used", incoming: false },
-  returned: { label: "Returned to Store", incoming: false },
-  sent: { label: "Sent to Supervisor", incoming: false },
-};
+const kindLabel = (type) => MOVEMENT_LABEL[type] || type;
 
-const fetchHistory = async () => {
-  const [usageRes, transferRes, inventoryRes, user] = await Promise.all([
-    fetchMyUsage(),
-    fetchMyTransferHistory(),
-    fetchMyInventory(),
-    getCurrentUser(),
-  ]);
-  const entries = toEntries(
-    usageRes?.payload || [],
-    transferRes?.payload || [],
-    user,
-  );
-  return withBalances(entries, inventoryRes?.payload || []);
-};
+const fetchHistory = async () => toEntries((await fetchMyMovements())?.payload || []);
 
-const stockKey = (item) =>
-  `${item.productId}|${item.packingSize}|${item.packingUnit}`;
+const partyText = (m) =>
+  [m.counterpartyName, m.counterpartyStoreName].filter(Boolean).join(" · ") || null;
 
-// Transfer records only store the store's balance, not the supervisor's, so the
-// supervisor's own balance is rebuilt here: start from today's stock and walk
-// back through the entries (newest first), undoing each one.
-function withBalances(entries, inventory) {
-  const running = new Map(
-    inventory.map((item) => [stockKey(item), item.availableQuantity || 0]),
-  );
-
-  return entries.map((entry) => {
-    const incoming = KINDS[entry.kind].incoming;
-    const lines = entry.lines.map((line) => {
-      const key = stockKey(line);
-      const remaining = round3(running.get(key) ?? 0);
-      const quantity = line.quantity || 0;
-      const balance = round3(incoming ? remaining - quantity : remaining + quantity);
-      running.set(key, balance);
-      return { ...line, balance, remaining };
-    });
-    return { ...entry, lines };
-  });
-}
-
-const isSupervisor = (party) => party?.role === "SUPERVISOR";
-
-const partyText = (party) =>
-  [party?.name, party?.storeName].filter(Boolean).join(" · ") || "-";
-
-const stockQuantity = (stock) =>
-  stock.transferType === "IN" ? stock.incomingQuantity : stock.outgoingQuantity;
-
-// Usage + all transfer records -> one list of entries, newest first.
-function toEntries(usageList, transferList, user) {
-  const me = String(user?.supervisorId ?? "");
-
-  const usage = usageList.map((u) => ({
-    key: `usage-${u.id}`,
-    kind: "used",
-    time: new Date(u.date).getTime() || 0,
-    dateLabel: formatDate(u.date),
-    reference: u.usageReferenceId,
-    party: null,
-    remark: u.remark,
-    lines: [
-      {
-        productId: u.productId,
-        productName: u.productName,
-        packingSize: u.packingSize,
-        packingUnit: u.packingUnit,
-        quantity: u.usageQuantity,
-      },
-    ],
-  }));
-
-  const transfers = transferList.map((t) => {
-    const sentByMe =
-      isSupervisor(t.senderDetails) && String(t.senderDetails.userId) === me;
-    const betweenSupervisors =
-      isSupervisor(t.senderDetails) && isSupervisor(t.receiverDetails);
-
-    const kind = betweenSupervisors
-      ? sentByMe
-        ? "sent"
-        : "receivedSupervisor"
-      : sentByMe
-        ? "returned"
-        : "received";
-
-    return {
-      key: `transfer-${t.transferId}`,
-      kind,
-      time: new Date(t.transferDate).getTime() || 0,
-      dateLabel: `${formatDate(t.transferDate)} ${t.transferTime || ""}`.trim(),
-      reference: t.transferId,
-      party: partyText(sentByMe ? t.receiverDetails : t.senderDetails),
-      remark: null,
-      lines: (t.stockDetails || []).map((s) => ({
-        productId: s.productId,
-        productName: s.productName,
-        packingSize: s.packingSize,
-        packingUnit: s.packingUnit,
-        quantity: stockQuantity(s),
-      })),
-    };
-  });
-
-  return [...usage, ...transfers].sort((a, b) => b.time - a.time);
+// Stock history rows (one per product line, newest first) -> entries: lines of the same
+// action share a reference and type. Each line carries its stock / used / damaged change and balances.
+function toEntries(movements) {
+  const entries = [];
+  const byKey = new Map();
+  for (const m of movements) {
+    const key = `${m.referenceId || `row-${m.id}`}|${m.movementType}`;
+    let entry = byKey.get(key);
+    if (!entry) {
+      entry = {
+        key,
+        kind: m.movementType,
+        dateLabel: formatDate(m.date),
+        reference: m.referenceId,
+        party: partyText(m),
+        remark: m.remark,
+        lines: [],
+      };
+      byKey.set(key, entry);
+      entries.push(entry);
+    }
+    entry.lines.push(m);
+  }
+  return entries;
 }
 
 const matches = (key, entry) =>
   !key ||
   String(entry.reference || "").toLowerCase().includes(key) ||
   entry.party?.toLowerCase().includes(key) ||
-  KINDS[entry.kind].label.toLowerCase().includes(key) ||
+  kindLabel(entry.kind).toLowerCase().includes(key) ||
   entry.lines.some(
     (line) =>
       String(line.productId).includes(key) ||
       line.productName?.toLowerCase().includes(key),
   );
 
-// History: one page with everything on the supervisor's account — stock received
-// (from the store or another supervisor), used, returned to the store and sent on.
+// History: everything that changed the supervisor's stock — received (store / supervisor / claim),
+// used, regenerated, damaged, returned, sent on and damage returns.
 export default function History() {
   const { width } = useWindowDimensions();
   const breakpoints = getBreakpoints(width);
@@ -200,31 +114,35 @@ export default function History() {
   /* ---------------- pieces ---------------- */
 
   const renderKindBadge = (entry) => {
-    const incoming = KINDS[entry.kind].incoming;
+    const tone = MOVEMENT_TONE[entry.kind];
     return (
-      <View style={[styles.badge, incoming ? styles.badgeIn : styles.badgeOut]}>
+      <View style={[styles.badge, tone === "in" ? styles.badgeIn : tone === "out" ? styles.badgeOut : null]}>
         <Text
-          style={[styles.badgeText, incoming ? styles.positive : styles.negative]}
+          style={[styles.badgeText, tone === "in" ? styles.positive : tone === "out" ? styles.negative : null]}
           numberOfLines={1}
         >
-          {KINDS[entry.kind].label}
+          {kindLabel(entry.kind)}
         </Text>
       </View>
     );
   };
 
-  // one block per item: name, then Current → Incoming (green) / Outgoing (red) → Remaining
+  // one block per item: name, then per column the change (+ / −) and the balance after it
   const renderLines = (entry) => {
-    const { incoming } = KINDS[entry.kind];
+    const column = (label, change, after) => {
+      const n = qty(change);
+      return [
+        label,
+        n === 0 ? after : change,
+        n > 0 ? styles.positive : n < 0 ? styles.negative : null,
+        n > 0 ? "+" : n < 0 ? "−" : "",
+        n === 0 ? null : after,
+      ];
+    };
     const stats = (line) => [
-      ["Current", line.balance],
-      [
-        incoming ? "Incoming" : "Outgoing",
-        line.quantity,
-        incoming ? styles.positive : styles.negative,
-        incoming ? "+" : "−",
-      ],
-      ["Remaining", line.remaining],
+      column("Stock", line.stockChange, line.stockAfter),
+      column("Used", line.usedChange, line.usedAfter),
+      column("Damaged", line.damagedChange, line.damagedAfter),
     ];
 
     return entry.lines.map((line, index) => (
@@ -237,7 +155,7 @@ export default function History() {
         </Text>
 
         <View style={styles.statRow}>
-          {stats(line).map(([label, quantity, tone, sign = ""]) => (
+          {stats(line).map(([label, quantity, tone, sign, after]) => (
             <View key={label} style={styles.stat}>
               <Text style={styles.statLabel} numberOfLines={1}>
                 {label}
@@ -248,8 +166,13 @@ export default function History() {
                 adjustsFontSizeToFit
               >
                 {sign}
-                {formatQuantity(quantity, line.packingUnit)}
+                {formatQuantity(Math.abs(qty(quantity)), line.packingUnit)}
               </Text>
+              {after !== null && (
+                <Text style={styles.statLabel} numberOfLines={1}>
+                  → {formatQuantity(qty(after), line.packingUnit)}
+                </Text>
+              )}
             </View>
           ))}
         </View>
