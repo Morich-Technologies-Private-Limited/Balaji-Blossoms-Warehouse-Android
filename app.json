@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Balaji Blossoms Warehouse",
+    "name": "Warehouse",
     "slug": "mehul",
     "owner": "mehuljain14s-team",
     "version": "1.0.0",
@@ -13,6 +13,7 @@
       "bundleIdentifier": "com.balajiblossoms.warehouse",
       "icon": "./assets/images/warehouse-icon.png",
       "infoPlist": {
+        "CFBundleDisplayName": "Balaji Blossoms Warehouse",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
