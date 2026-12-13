@@ -9,6 +9,7 @@ export const SELF_SUPERVISOR_INVENTORY_URL = `${API_BASE_URL}/supervisor/invento
 export const SELF_SUPERVISOR_USAGE_URL = `${API_BASE_URL}/supervisor/usage`;
 export const SELF_SUPERVISOR_TRANSFER_HISTORY_URL = `${API_BASE_URL}/supervisor/transfer-history`;
 export const SELF_SUPERVISOR_RETURN_URL = `${API_BASE_URL}/supervisor/return-to-store`;
+export const SELF_SUPERVISOR_RETURN_REQUESTS_URL = `${API_BASE_URL}/supervisor/return-requests`;
 export const SELF_SUPERVISOR_TRANSFER_URL = `${API_BASE_URL}/supervisor/transfer-to-supervisor`;
 export const SELF_SUPERVISOR_STORES_URL = `${API_BASE_URL}/supervisor/stores`;
 export const SELF_SUPERVISOR_SUPERVISORS_URL = `${API_BASE_URL}/supervisor/supervisors`;

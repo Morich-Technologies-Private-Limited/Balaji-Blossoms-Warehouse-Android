@@ -1,3 +1,4 @@
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   FlatList,
@@ -12,6 +13,7 @@ import { fetchMyInventory } from "../../api/supervisorApi";
 import { COLORS, getBreakpoints } from "../../constants/colors";
 import { notify } from "../../utility/feedback";
 import { isGridSpacer, padGrid } from "../../utility/grid";
+import { categoryKey, isHeld, publishStockCategories } from "../../utility/stockCategories";
 import { canDo, qty } from "../../utility/stockRules";
 import { formatQuantity, UNIT_LABEL } from "../../utility/units";
 import EmptyState from "../common/EmptyState";
@@ -43,6 +45,7 @@ export default function MyStock() {
       ? "grid"
       : "list";
 
+  const { category } = useLocalSearchParams();
   const [inventory, setInventory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -81,12 +84,19 @@ export default function MyStock() {
     await load();
   };
 
+  // drawer sub-list: categories of what is held right now
+  useEffect(() => {
+    if (!loading) publishStockCategories(inventory);
+  }, [inventory, loading]);
+
   const key = search.trim().toLowerCase();
   // only items that still hold something (the backend already leaves the rest out)
-  const held = inventory.filter(
-    (item) => qty(item.stockQuantity) + qty(item.usedQuantity) + qty(item.damagedQuantity) > 0,
+  const held = inventory.filter(isHeld);
+  // a category picked in the drawer; ignored once nothing of it is held any more
+  const activeCategory = category && held.some((item) => categoryKey(item) === category) ? category : null;
+  const visible = held.filter(
+    (item) => matches(key, item) && (!activeCategory || categoryKey(item) === activeCategory),
   );
-  const visible = held.filter((item) => matches(key, item));
 
   const ACTIONS = [
     { mode: "use", label: "Use", icon: "use", style: "useBtn", text: "useText", color: "#FFFFFF", show: (item) => item.usable !== false },
@@ -195,7 +205,10 @@ export default function MyStock() {
   );
 
   const empty = (
-    <EmptyState loading={loading} text={held.length ? "No matching stock." : "No stock available."} />
+    <EmptyState
+      loading={loading}
+      text={held.length ? (activeCategory ? "No matching stock in this category." : "No matching stock.") : "No stock available."}
+    />
   );
 
   const refreshControl = (

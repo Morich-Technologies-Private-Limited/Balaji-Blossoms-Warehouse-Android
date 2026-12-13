@@ -52,39 +52,49 @@ export default function StockActionModal({ item, mode, sourceSupervisor, onClose
   const isDamageReturn = isReturn && source === "DAMAGED";
   const needsManager = isReturn && !isDamageReturn;
 
-  /* ---------- transfer: receiver store + supervisor ---------- */
+  // return: manager of the selected store receiving the stock (declared early, the store picker resets it)
+  const [managers, setManagers] = useState([]);
+  const [loadingManagers, setLoadingManagers] = useState(isReturn);
+  const [managerId, setManagerId] = useState(null);
+
+  /* ---------- transfer: receiver store + supervisor · return: target store + manager ---------- */
+  const needsStore = isTransfer || isReturn;
   const [stores, setStores] = useState([]);
-  const [loadingStores, setLoadingStores] = useState(isTransfer);
+  const [loadingStores, setLoadingStores] = useState(needsStore);
   const [storeId, setStoreId] = useState(null);
   const [supervisors, setSupervisors] = useState([]);
   const [loadingSupervisors, setLoadingSupervisors] = useState(false);
   const [receiverId, setReceiverId] = useState(null);
 
-  // picking a store clears the chosen supervisor and reloads the list below
+  // picking a store clears the chosen supervisor / manager and reloads the list below
   const selectStore = (id) => {
     if (id === storeId) return;
     setStoreId(id);
     setReceiverId(null);
-    setLoadingSupervisors(id !== null);
+    setManagerId(null);
+    if (isTransfer) setLoadingSupervisors(id !== null);
+    if (isReturn) setLoadingManagers(id !== null);
   };
 
+  // own store is preselected
   useEffect(() => {
-    if (!isTransfer) return;
+    if (!needsStore) return;
     let alive = true;
     Promise.all([getCurrentUser(), fetchStores()])
       .then(([user, response]) => {
         if (!alive) return;
-        const ownStoreId = user?.storeId ?? null;
+        const ownStoreId = user?.storeId != null ? Number(user.storeId) : null;
         setStores(response?.payload || []);
         setStoreId(ownStoreId);
-        setLoadingSupervisors(ownStoreId !== null);
+        if (isTransfer) setLoadingSupervisors(ownStoreId !== null);
+        if (isReturn) setLoadingManagers(ownStoreId !== null);
       })
       .catch((error) => notify("Error", error.message || "Failed to load stores"))
       .finally(() => alive && setLoadingStores(false));
     return () => {
       alive = false;
     };
-  }, [isTransfer]);
+  }, [needsStore, isTransfer, isReturn]);
 
   useEffect(() => {
     if (!isTransfer || storeId === null) return;
@@ -104,27 +114,26 @@ export default function StockActionModal({ item, mode, sourceSupervisor, onClose
   const receiver = supervisors.find((s) => s.supervisorId === receiverId);
   const receiverStore = stores.find((s) => s.storeId === storeId);
 
-  /* ---------- return: manager of own store receiving the stock ---------- */
-  const [managers, setManagers] = useState([]);
-  const [loadingManagers, setLoadingManagers] = useState(isReturn);
-  const [managerId, setManagerId] = useState(null);
-
+  // managers of the selected store; the first one is preselected and can be changed
   useEffect(() => {
-    if (!isReturn) return;
+    if (!isReturn || storeId === null) return;
     let alive = true;
-    fetchManagers()
+    fetchManagers(storeId)
       .then((response) => {
         if (!alive) return;
         const list = response?.payload || [];
         setManagers(list);
-        if (list.length === 1) setManagerId(list[0].userId);
+        setManagerId(list.length ? list[0].userId : null);
       })
-      .catch((error) => notify("Error", error.message || "Failed to load managers"))
+      .catch((error) => {
+        if (alive) setManagers([]);
+        notify("Error", error.message || "Failed to load managers");
+      })
       .finally(() => alive && setLoadingManagers(false));
     return () => {
       alive = false;
     };
-  }, [isReturn]);
+  }, [isReturn, storeId]);
 
   const manager = managers.find((m) => m.userId === managerId);
 
@@ -169,7 +178,7 @@ export default function StockActionModal({ item, mode, sourceSupervisor, onClose
       case "return":
         return isDamageReturn
           ? `Ask the store to take back ${amount} (damaged)? The store manager must accept.`
-          : `Return ${amount} to ${manager.name}?`;
+          : `Send a return request for ${amount} to ${manager.name}${receiverStore ? ` (${receiverStore.storeName})` : ""}? Your stock changes only after the store accepts it.`;
       case "transfer":
         return `Transfer ${amount} to ${receiver.name}${receiverStore ? ` (${receiverStore.storeName})` : ""}?`;
       case "fetch":
@@ -215,7 +224,7 @@ export default function StockActionModal({ item, mode, sourceSupervisor, onClose
       } else if (isDamageReturn) {
         response = await requestDamageReturn({ remark: note, itemList: [line] });
       } else if (isReturn) {
-        response = await returnToStore({ managerUserId: manager.userId, remark: note, returnList: [line] });
+        response = await returnToStore({ targetStoreId: storeId, managerUserId: manager.userId, remark: note, returnList: [line] });
       } else if (isTransfer) {
         response = await transferToSupervisor({ receiverSupervisorId: receiver.supervisorId, remark: note, transferList: [line] });
       } else {
@@ -340,15 +349,28 @@ export default function StockActionModal({ item, mode, sourceSupervisor, onClose
 
       {needsManager && (
         <>
+          <Text style={styles.label}>Return To Store</Text>
+          <Dropdown
+            value={storeId}
+            onChange={selectStore}
+            options={stores.map((store) => ({ value: store.storeId, label: store.storeName }))}
+            placeholder="Select store"
+            loading={loadingStores}
+            emptyText="No stores found"
+          />
+
           <Text style={styles.label}>Hand Over To (Manager)</Text>
           <Dropdown
             value={managerId}
             onChange={setManagerId}
-            options={managers.map((m) => ({ value: m.userId, label: m.name }))}
+            options={managers.map((m) => ({ value: m.userId, label: m.name, detail: m.contactNumber }))}
             placeholder="Select manager"
             loading={loadingManagers}
-            emptyText="No active manager in your store"
+            emptyText={storeId === null ? "Select a store first" : "No active manager in this store"}
           />
+          <Text style={styles.hint}>
+            A return request is sent to the store. Your stock moves only after the store accepts it.
+          </Text>
         </>
       )}
 

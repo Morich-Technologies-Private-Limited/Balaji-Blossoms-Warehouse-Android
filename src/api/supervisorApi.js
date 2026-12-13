@@ -3,6 +3,7 @@ import {
   SELF_SUPERVISOR_MANAGERS_URL,
   SELF_SUPERVISOR_PROFILE_URL,
   SELF_SUPERVISOR_RETURN_URL,
+  SELF_SUPERVISOR_RETURN_REQUESTS_URL,
   SELF_SUPERVISOR_STORES_URL,
   SELF_SUPERVISOR_SUPERVISORS_URL,
   SELF_SUPERVISOR_TRANSFER_HISTORY_URL,
@@ -38,14 +39,20 @@ export const fetchMyTransferHistory = () =>
 export const logMyUsage = (usage) =>
   request(SELF_SUPERVISOR_USAGE_URL, { method: "POST", body: usage });
 
-// returnDto: { managerUserId, remark,
-//              returnList: [{ supervisorInventoryId, quantity, transferMetadata }] }
-// managerUserId: manager of own store receiving the stock, the entry is recorded on them
+// Raises a return request; stock moves only after the store accepts it.
+// returnDto: { targetStoreId, managerUserId, remark,
+//              returnList: [{ supervisorInventoryId, source, quantity, stockQuantity, usedQuantity, transferMetadata }] }
+// targetStoreId: store receiving the stock (own store when null); managerUserId: a manager of that store
 export const returnToStore = (returnDto) =>
   request(SELF_SUPERVISOR_RETURN_URL, { method: "POST", body: returnDto });
 
-// Active managers of own store, to pick who receives returned stock
-export const fetchManagers = () => request(SELF_SUPERVISOR_MANAGERS_URL);
+export const fetchMyReturnRequests = () => request(SELF_SUPERVISOR_RETURN_REQUESTS_URL);
+
+// Active managers of a store (own store when storeId is omitted), to pick who receives returned stock
+export const fetchManagers = (storeId) =>
+  request(SELF_SUPERVISOR_MANAGERS_URL, {
+    params: storeId ? { storeId } : undefined,
+  });
 
 // All stores, to pick the receiver supervisor's store
 export const fetchStores = () => request(SELF_SUPERVISOR_STORES_URL);

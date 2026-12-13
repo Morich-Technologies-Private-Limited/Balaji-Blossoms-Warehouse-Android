@@ -199,6 +199,64 @@ export default function makeStyles({ width, isTablet, isDesktop }) {
       fontWeight: "700",
     },
 
+    /* ---------- My Stock sub-list (categories) ---------- */
+    subList: {
+      marginLeft: 26,
+      marginTop: 2,
+      marginBottom: 6,
+      paddingLeft: 10,
+      borderLeftWidth: 1,
+      borderLeftColor: COLORS.divider,
+      gap: 2,
+    },
+    subItem: {
+      minHeight: isLarge ? 42 : 40,
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      cursor: "pointer",
+    },
+    subItemActive: {
+      backgroundColor: COLORS.itemActive,
+    },
+    subDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 999,
+      backgroundColor: COLORS.onNavyFaint,
+      marginRight: 10,
+    },
+    subDotActive: {
+      backgroundColor: COLORS.green,
+    },
+    subLabel: {
+      flex: 1,
+      fontSize: isDesktop ? 14 : 13.5,
+      fontWeight: "500",
+      color: COLORS.onNavyMuted,
+    },
+    subLabelActive: {
+      color: COLORS.onNavy,
+      fontWeight: "700",
+    },
+    subCount: {
+      minWidth: 24,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 999,
+      overflow: "hidden",
+      textAlign: "center",
+      fontSize: 11,
+      fontWeight: "700",
+      color: COLORS.onNavyMuted,
+      backgroundColor: "rgba(255,255,255,0.10)",
+    },
+    subCountActive: {
+      color: COLORS.onNavy,
+      backgroundColor: "rgba(255,255,255,0.22)",
+    },
+
     /* ---------- footer ---------- */
     footer: {
       marginTop: "auto",

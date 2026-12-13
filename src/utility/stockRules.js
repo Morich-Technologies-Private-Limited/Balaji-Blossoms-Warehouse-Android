@@ -65,6 +65,8 @@ export const canDo = (item, mode) =>
 export const MOVEMENT_LABEL = {
   RECEIVED_FROM_STORE: "Received from Store",
   RETURNED_TO_STORE: "Returned to Store",
+  RETURN_REQUESTED: "Return Requested (awaiting store)",
+  RETURN_REJECTED: "Return Rejected by Store",
   TRANSFER_OUT: "Sent to Supervisor",
   TRANSFER_IN: "Received from Supervisor",
   CLAIM: "Claimed",
