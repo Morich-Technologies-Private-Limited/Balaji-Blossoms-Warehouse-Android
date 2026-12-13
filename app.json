@@ -1,7 +1,8 @@
 {
   "expo": {
     "name": "Warehouse",
-    "slug": "warehouse-app",
+    "slug": "mehul",
+    "owner": "mehuljain14s-team",
     "version": "1.0.0",
     "orientation": "default",
     "icon": "./assets/images/warehouse-icon.png",
