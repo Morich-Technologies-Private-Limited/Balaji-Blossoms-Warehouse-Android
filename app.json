@@ -9,7 +9,11 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.balajiblossoms.warehouse"
+      "bundleIdentifier": "com.balajiblossoms.warehouse",
+      "icon": "./assets/images/warehouse-icon.png",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -46,6 +50,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "513f3b9a-218d-4a59-9863-365ab2b0ea0d"
+      }
     }
   }
 }
