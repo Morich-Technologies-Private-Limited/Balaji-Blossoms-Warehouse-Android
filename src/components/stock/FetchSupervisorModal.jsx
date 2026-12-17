@@ -9,8 +9,14 @@ import { canDo, qty } from "../../utility/stockRules";
 import { formatQuantity, UNIT_LABEL } from "../../utility/units";
 import Dropdown from "../common/Dropdown";
 import Icon from "../common/Icon";
+import SearchBar from "../common/SearchBar";
 import ModalSheet from "./ModalSheet";
 import { makeStyles } from "./StockActionModal.styles";
+
+const matches = (key, item) =>
+  !key ||
+  String(item.productId).includes(key) ||
+  item.productName?.toLowerCase().includes(key);
 
 /**
  * Fetch Supervisor: pick a store and supervisor, see what they hold and pick the item to pull.
@@ -28,6 +34,7 @@ export default function FetchSupervisorModal({ onClose, onPick }) {
   const [supervisorId, setSupervisorId] = useState(null);
   const [stock, setStock] = useState([]);
   const [loadingStock, setLoadingStock] = useState(false);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -82,11 +89,14 @@ export default function FetchSupervisorModal({ onClose, onPick }) {
     if (id === supervisorId) return;
     setSupervisorId(id);
     setStock([]);
+    setSearch("");
     setLoadingStock(id !== null);
   };
 
   const source = supervisors.find((s) => s.supervisorId === supervisorId);
   const fetchable = stock.filter((item) => canDo(item, "fetch"));
+  const key = search.trim().toLowerCase();
+  const visible = fetchable.filter((item) => matches(key, item));
 
   return (
     <ModalSheet title="Fetch from Supervisor" meta="Pick a supervisor and the item to pull into your stock" onClose={onClose}>
@@ -113,10 +123,15 @@ export default function FetchSupervisorModal({ onClose, onPick }) {
       {supervisorId !== null && (
         <>
           <Text style={styles.label}>Their stock</Text>
+          {!loadingStock && fetchable.length > 0 && (
+            <SearchBar value={search} onChangeText={setSearch} placeholder="Search by item code or name" />
+          )}
           {loadingStock ? (
             <ActivityIndicator color={COLORS.navy} />
-          ) : fetchable.length ? (
-            fetchable.map((item) => (
+          ) : !fetchable.length ? (
+            <Text style={styles.hint}>Nothing to fetch from this supervisor.</Text>
+          ) : visible.length ? (
+            visible.map((item) => (
               <Pressable
                 key={item.supervisorInventoryId}
                 onPress={() => onPick(item, source)}
@@ -146,7 +161,7 @@ export default function FetchSupervisorModal({ onClose, onPick }) {
               </Pressable>
             ))
           ) : (
-            <Text style={styles.hint}>Nothing to fetch from this supervisor.</Text>
+            <Text style={styles.hint}>{`No items match "${search.trim()}".`}</Text>
           )}
         </>
       )}
